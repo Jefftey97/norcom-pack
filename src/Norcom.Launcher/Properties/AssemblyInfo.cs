@@ -5,8 +5,8 @@ using System.Runtime.Versioning;
 
 [assembly: AssemblyCompany("NorcomLauncher")]
 [assembly: AssemblyConfiguration("Release")]
-[assembly: AssemblyFileVersion("3.0.20.0")]
-[assembly: AssemblyInformationalVersion("3.0.20")]
+[assembly: AssemblyFileVersion("3.0.21.0")]
+[assembly: AssemblyInformationalVersion("3.0.21")]
 [assembly: AssemblyProduct("NorcomLauncher")]
 [assembly: AssemblyTitle("NorcomLauncher")]
 [assembly: TargetPlatform("Windows7.0")]

@@ -96,6 +96,15 @@ public static class ZomboidLaunch
 		{
 			texCacheNote = "";
 		}
+		string switchNote = "";
+		try
+		{
+			switchNote = ZomboidPerfSwitches.Apply(zomboidRoot);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			switchNote = "";
+		}
 		string capNote = "";
 		try
 		{
@@ -127,6 +136,10 @@ public static class ZomboidLaunch
 		if (capNote.Length > 0)
 		{
 			message += " " + capNote;
+		}
+		if (switchNote.Length > 0)
+		{
+			message += " " + switchNote;
 		}
 		return new ZomboidLaunchPlan
 		{

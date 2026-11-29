@@ -22,6 +22,10 @@
       "modId": "ViewpointRoofs"
     },
     {
+      "workshopId": "3728775267",
+      "modId": "BetterVehicleDynamics"
+    },
+    {
       "workshopId": "3811256204",
       "modId": "ProjectViewpointQOL"
     },
@@ -36,10 +40,6 @@
     {
       "workshopId": "3818873810",
       "modId": "DGVCurtains"
-    },
-    {
-      "workshopId": "3820833348",
-      "modId": "DGVWindows3D"
     },
     {
       "workshopId": "3813172420",
@@ -370,10 +370,6 @@
       "modId": "VehicleSalvageOverhaulB42"
     },
     {
-      "workshopId": "3728775267",
-      "modId": "BetterVehicleDynamics"
-    },
-    {
       "workshopId": "3826550325",
       "modId": "ViewpointInteriors"
     },
@@ -524,6 +520,10 @@
     {
       "workshopId": "3838192146",
       "modId": "NorcomModFixes"
+    },
+    {
+      "workshopId": "3826435245",
+      "modId": "PzErrorFixes"
     }
   ],
   "files": [],

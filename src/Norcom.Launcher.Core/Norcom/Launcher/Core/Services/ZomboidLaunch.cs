@@ -96,6 +96,15 @@ public static class ZomboidLaunch
 		{
 			texCacheNote = "";
 		}
+		string capNote = "";
+		try
+		{
+			capNote = ViewpointFrameCap.ApplyOnce(zomboidRoot, launcherHome);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			capNote = "";
+		}
 		string url = ZomboidMemory.WithHeap(ZomboidFeed.SteamUrl(feed, localPassword, out string passwordNote), ramMb);
 		string workshop = ZomboidFeed.WorkshopNotice(launcherHome, install.LibraryPath, feed.Workshop);
 		string message = "Opening Project Zomboid in Steam. Workshop items are subscribed in Steam.";
@@ -114,6 +123,10 @@ public static class ZomboidLaunch
 		if (texCacheNote.Length > 0)
 		{
 			message += " " + texCacheNote;
+		}
+		if (capNote.Length > 0)
+		{
+			message += " " + capNote;
 		}
 		return new ZomboidLaunchPlan
 		{

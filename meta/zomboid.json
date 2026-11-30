@@ -26,6 +26,22 @@
       "modId": "BetterVehicleDynamics"
     },
     {
+      "workshopId": "3838192146",
+      "modId": "NorcomThrottle"
+    },
+    {
+      "workshopId": "3838192146",
+      "modId": "NorcomDrivetrain"
+    },
+    {
+      "workshopId": "3838192146",
+      "modId": "NorcomDurability"
+    },
+    {
+      "workshopId": "3838192146",
+      "modId": "NorcomDash"
+    },
+    {
       "workshopId": "3811256204",
       "modId": "ProjectViewpointQOL"
     },

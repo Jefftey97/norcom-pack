@@ -34,6 +34,10 @@
       "modId": "ViewpointTrueWeathers"
     },
     {
+      "workshopId": "3843942344",
+      "modId": "ViewpointAtmospherics"
+    },
+    {
       "workshopId": "3810302175",
       "modId": "PZVoxelStudioViewpoint"
     },
@@ -80,6 +84,10 @@
     {
       "workshopId": "3819018807",
       "modId": "ViewpointRightClick"
+    },
+    {
+      "workshopId": "3838192146",
+      "modId": "NorcomShotResolver"
     },
     {
       "workshopId": "3828228765",
@@ -322,6 +330,10 @@
       "modId": "AMGeneralTankerFunctionality"
     },
     {
+      "workshopId": "3826650541",
+      "modId": "KI5EngineSounds"
+    },
+    {
       "workshopId": "3683878228",
       "modId": "B42FRUsedCarsAnimAlpha"
     },
@@ -428,6 +440,10 @@
     {
       "workshopId": "3838192146",
       "modId": "NorcomCarBoost"
+    },
+    {
+      "workshopId": "3838192146",
+      "modId": "NorcomVehicleKeys"
     },
     {
       "workshopId": "3838192146",

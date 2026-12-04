@@ -22,11 +22,11 @@ public class FriendsUxTests
 	}
 
 	[Fact]
-	public void ServerListPingTimeoutIsUnknown()
+	public void ServerListPingTimeoutIsNotReachable()
 	{
 		HomeStatus status = HomeStatusClient.FromPing(new ServerStatus(Online: false, 0, 0, "", -1, Array.Empty<string>(), "Timed out reaching the server."));
 		Assert.False(status.ShowOnline);
-		Assert.Equal("Unknown", status.Headline);
+		Assert.Equal("Not reachable", status.Headline);
 		Assert.Equal("—", status.PlayersText);
 		Assert.Equal("Timed out reaching the server.", status.Detail);
 		Assert.DoesNotContain("not published", status.Detail);
@@ -38,7 +38,7 @@ public class FriendsUxTests
 	public void UnsuccessfulPingNeverClaimsVerifiedStopped(string error)
 	{
 		var status=HomeStatusClient.FromPing(new ServerStatus(false,0,0,"",-1,Array.Empty<string>(),error),"fixture-endpoint");
-		Assert.Equal("Unknown",status.Headline);Assert.False(status.ShowOnline);
+		Assert.Equal("Not reachable",status.Headline);Assert.NotEqual("Offline",status.Headline);Assert.False(status.ShowOnline);
 		Assert.Equal("—",status.PlayersText);Assert.Equal("fixture-endpoint",status.Source);
 	}
 

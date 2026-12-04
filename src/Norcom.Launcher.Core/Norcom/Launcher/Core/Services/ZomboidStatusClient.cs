@@ -10,7 +10,11 @@ using System.Threading.Tasks;
 namespace Norcom.Launcher.Core.Services;
 
 /// <summary>What the friends' Project Zomboid server says about itself.</summary>
-public sealed record ZomboidStatus(bool Online, int Players, int MaxPlayers, string Detail);
+public sealed record ZomboidStatus(bool Online, int Players, int MaxPlayers, string Detail)
+{
+	/// <summary>Who is on, from the Steam player query (A2S_PLAYER). Empty when the server doesn't share names.</summary>
+	public System.Collections.Generic.IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// Asks the Project Zomboid server for its status with the Steam server query (A2S_INFO), the same question
@@ -68,6 +72,10 @@ public static class ZomboidStatusClient
 				ZomboidStatus? parsed = ParseInfo(data);
 				if (parsed != null)
 				{
+					if (parsed.Players > 0)
+					{
+						parsed = parsed with { Names = await TryReadPlayersAsync(udp, target, ct).ConfigureAwait(false) };
+					}
 					return parsed;
 				}
 			}
@@ -77,6 +85,78 @@ public static class ZomboidStatusClient
 		{
 			return new ZomboidStatus(false, 0, 0, "The Zomboid server did not answer.");
 		}
+	}
+
+	/// <summary>
+	/// Asks for the player list (A2S_PLAYER): one request for a challenge, then the real request. Names are a
+	/// nice extra, so any problem (no reply, a server that hides names, a malformed packet) just returns none
+	/// and never changes the online status.
+	/// </summary>
+	private static async Task<System.Collections.Generic.IReadOnlyList<string>> TryReadPlayersAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
+	{
+		try
+		{
+			byte[] request = BuildPlayerRequest(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF });
+			for (int attempt = 0; attempt < 3; attempt++)
+			{
+				await udp.SendAsync(request, request.Length, target).ConfigureAwait(false);
+				using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+				wait.CancelAfter(TimeSpan.FromSeconds(1.5));
+				UdpReceiveResult reply;
+				try
+				{
+					reply = await udp.ReceiveAsync(wait.Token).ConfigureAwait(false);
+				}
+				catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+				{
+					return Array.Empty<string>();
+				}
+				byte[] data = reply.Buffer;
+				if (data.Length >= 9 && data[0] == 0xFF && data[1] == 0xFF && data[2] == 0xFF && data[3] == 0xFF && data[4] == 0x41)
+				{
+					request = BuildPlayerRequest(new[] { data[5], data[6], data[7], data[8] });
+					continue;
+				}
+				System.Collections.Generic.IReadOnlyList<string>? names = ParsePlayers(data);
+				if (names != null)
+				{
+					return names;
+				}
+			}
+		}
+		catch (Exception ex) when (ex is SocketException or IOException or ArgumentException or ObjectDisposedException)
+		{
+		}
+		return Array.Empty<string>();
+	}
+
+	/// <summary>Parses an A2S_PLAYER reply (header FF FF FF FF 44). Returns null for anything else.</summary>
+	public static System.Collections.Generic.IReadOnlyList<string>? ParsePlayers(byte[] data)
+	{
+		if (data == null || data.Length < 6 || data[0] != 0xFF || data[1] != 0xFF || data[2] != 0xFF || data[3] != 0xFF || data[4] != 0x44)
+		{
+			return null;
+		}
+		int count = data[5];
+		int i = 6;
+		System.Collections.Generic.List<string> names = new System.Collections.Generic.List<string>();
+		for (int n = 0; n < count && i < data.Length; n++)
+		{
+			i++; // index
+			int end = Array.IndexOf(data, (byte)0, i);
+			if (end < 0)
+			{
+				break;
+			}
+			names.Add(Encoding.UTF8.GetString(data, i, end - i));
+			i = end + 1 + 4 + 4; // score (32-bit) + duration (32-bit float)
+		}
+		return PlayerNames.Clean(names);
+	}
+
+	private static byte[] BuildPlayerRequest(byte[] challenge)
+	{
+		return new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0x55, challenge[0], challenge[1], challenge[2], challenge[3] };
 	}
 
 	/// <summary>Parses an A2S_INFO reply (header FF FF FF FF 49). Returns null for anything else.</summary>

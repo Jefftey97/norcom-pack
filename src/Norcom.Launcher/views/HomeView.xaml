@@ -10,6 +10,7 @@
     <StackPanel Margin="0,0,0,14" Visibility="{Binding PasswordEnabled,Converter={StaticResource BooleanVisibility}}"><TextBlock Text="{Binding PasswordPrompt}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/><PasswordBox x:Name="ZomboidPassword" IsEnabled="{Binding PasswordEnabled}" PasswordChanged="ZomboidPasswordChanged" AutomationProperties.Name="Server password"/></StackPanel>
     <Button x:Name="PlayAction" Content="{Binding PlayLabel}" Command="{Binding PlayCommand}" Style="{StaticResource PrimaryButton}" FontSize="22" FontWeight="Bold" Padding="40,16" MinHeight="64" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding PlayLabel}" Margin="0,4,0,10"/>
     <Button Content="Stop game" Click="StopClick" Style="{StaticResource CautionButton}" IsEnabled="{Binding CanStopSelectedGame}" Visibility="{Binding CanStopSelectedGame,Converter={StaticResource BooleanVisibility}}" HorizontalAlignment="Stretch" Margin="0,0,0,10" AutomationProperties.Name="Stop the game started by NORCOM"/>
+    <TextBlock Text="{Binding PlayServerHint}" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Foreground="#ffc35c" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
     <TextBlock Text="{Binding PlayAvailability}" Style="{StaticResource Muted}" FontSize="12" TextAlignment="Center" Margin="0,0,0,16"/>
     <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16,14" BorderBrush="#12ffffff" BorderThickness="1"><StackPanel>
      <TextBlock Text="{Binding ProgressLabel}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
@@ -29,7 +30,8 @@
      </TextBlock></StackPanel>
     <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16,12" Margin="0,0,0,14" BorderBrush="#12ffffff" BorderThickness="1"><StackPanel>
      <TextBlock Text="PLAYERS" Style="{StaticResource Eyebrow}" Margin="0,0,0,4" Foreground="{StaticResource MutedBrush}"/>
-     <TextBlock Text="{Binding PlayersText}" FontSize="18" FontWeight="SemiBold"/></StackPanel></Border>
+     <TextBlock Text="{Binding PlayersText}" FontSize="18" FontWeight="SemiBold"/>
+     <TextBlock Text="{Binding MinecraftNamesText}" TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" AutomationProperties.Name="Who is on the Minecraft server"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
     <TextBlock Text="{Binding Motd}" Style="{StaticResource Muted}" Margin="0,0,0,10"/>
     <TextBlock Text="{Binding ServerCheckedAt}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,18"/>
     <WrapPanel><Button Content="Refresh" Command="{Binding RefreshServerCommand}" Margin="0,0,8,8" AutomationProperties.Name="Refresh server status"/><Button Content="Join the Discord" Command="{Binding OpenDiscordCommand}" IsEnabled="{Binding DiscordEnabled}" Margin="0,0,0,8"/></WrapPanel>
@@ -44,7 +46,8 @@
      </TextBlock></StackPanel>
     <Border Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="16,12" Margin="0,0,0,14" BorderBrush="#12ffffff" BorderThickness="1"><StackPanel>
      <TextBlock Text="PLAYERS" Style="{StaticResource Eyebrow}" Margin="0,0,0,4" Foreground="{StaticResource MutedBrush}"/>
-     <TextBlock Text="{Binding ZomboidPlayersText}" FontSize="18" FontWeight="SemiBold"/></StackPanel></Border>
+     <TextBlock Text="{Binding ZomboidPlayersText}" FontSize="18" FontWeight="SemiBold"/>
+     <TextBlock Text="{Binding ZomboidNamesText}" TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" AutomationProperties.Name="Who is on the Project Zomboid server"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
     <TextBlock Text="{Binding ZomboidDetail}" Style="{StaticResource Muted}" Margin="0,0,0,10"/>
     <TextBlock Text="{Binding ZomboidCheckedAt}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,18"/>
     <WrapPanel><Button Content="Refresh" Command="{Binding RefreshServerCommand}" Margin="0,0,8,8" AutomationProperties.Name="Refresh Zomboid server status"/><Button Content="Join the Discord" Command="{Binding OpenDiscordCommand}" IsEnabled="{Binding DiscordEnabled}" Margin="0,0,0,8"/></WrapPanel>

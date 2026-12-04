@@ -31,6 +31,7 @@ public partial class ShellWindow : Window
         if(_started)return;_started=true;
         if(!await BridgeRuntime.WaitForReadyAsync() || _closed || DataContext is not ShellViewModel vm)return;
         _vm=vm;vm.PropertyChanged+=OnViewModelChanged;
+        _alerts=new ServerAlertNotifier(this);vm.ServerCameOnline+=OnServerCameOnline;
         try
         {
             _gameWatch=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
@@ -57,7 +58,9 @@ public partial class ShellWindow : Window
         if(!ready.IsCompletedSuccessfully || !ready.Result)return;
         try{await vm.RefreshServerCommand.ExecuteAsync(null);}catch(Exception ex){LauncherLog.Write("status refresh "+ex.GetType().Name);}
     }
-    private void OnClosed(object sender,EventArgs e){_closed=true;_gameWatch?.Stop();_poll?.Stop();if(_vm!=null)_vm.PropertyChanged-=OnViewModelChanged;}
+    private void OnClosed(object sender,EventArgs e){_closed=true;_gameWatch?.Stop();_poll?.Stop();if(_vm!=null){_vm.PropertyChanged-=OnViewModelChanged;_vm.ServerCameOnline-=OnServerCameOnline;}_alerts?.Dispose();}
+    private ServerAlertNotifier _alerts;
+    private void OnServerCameOnline(string game,string detail){if(!_closed)_alerts?.Show(game,detail);}
     private void OnViewModelChanged(object sender,PropertyChangedEventArgs e)
     {
         if(_vm.ReduceMotion || _vm.AnimationsPaused)

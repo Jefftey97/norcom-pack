@@ -13,6 +13,9 @@ public static class HomeStatusClient
 
 	public const string UrlVariable = "NORCOM_STATUS_URL";
 
+	/// <summary>Headline when a live check got no answer. Shared by both games' status cards.</summary>
+	public const string NotReachable = "Not reachable";
+
 	public const string HostStatusPath = "G:\\MinecraftServer\\.norcom\\status.json";
 
 	public static HomeStatus Read()
@@ -48,7 +51,9 @@ public static class HomeStatusClient
 			return new HomeStatus
 			{
 				ShowOnline = false,
-				Headline = "Unknown",
+				// A failed ping can't prove the server is stopped (the friend's own network may be down), so
+				// say what we know: it isn't answering.
+				Headline = NotReachable,
 				PlayersText = "—",
 				Detail = detail,
 				Source = where
@@ -60,7 +65,8 @@ public static class HomeStatusClient
 			Headline = "Online",
 			PlayersText = status.Players + " online",
 			Detail = "Server is up.",
-			Source = where
+			Source = where,
+			Names = PlayerNames.Clean(status.Names)
 		};
 	}
 

@@ -9,12 +9,16 @@ namespace Norcom.Launcher.Core.Models;
 
 public sealed class LauncherSettings
 {
-	private static readonly string[] KnownKeys = new string[38]
+	private static readonly string[] KnownKeys = new string[40]
 	{
 		"RamMb", "ramMb", "RamPending", "ramPending", "ZomboidRamMb", "zomboidRamMb", "ZomboidRamPending", "zomboidRamPending", "TexturePack", "texturePack", "TexturePackPending", "texturePackPending", "GraphicsTier", "graphicsTier", "GraphicsAuto", "graphicsAuto", "LauncherSounds", "launcherSounds", "CloseToTray", "closeToTray",
 		"ReduceMotion", "reduceMotion", "AnimationsPausedWhilePlaying", "animationsPausedWhilePlaying", "PlayerName", "playerName", "UseLocalName", "useLocalName", "DiscordInviteUrl", "discordInviteUrl",
-		"CrashWebhookUrl", "crashWebhookUrl", "WindowW", "windowW", "WindowH", "windowH", "LastNewsPackVersion", "lastNewsPackVersion"
+		"CrashWebhookUrl", "crashWebhookUrl", "WindowW", "windowW", "WindowH", "windowH", "LastNewsPackVersion", "lastNewsPackVersion",
+		"ServerUpAlerts", "serverUpAlerts"
 	};
+
+	/// <summary>Show a Windows notification when a NORCOM server comes online while the launcher is open. On by default.</summary>
+	public bool ServerUpAlerts { get; set; } = true;
 
 	public int RamMb { get; set; } = 8192;
 
@@ -110,7 +114,8 @@ public sealed class LauncherSettings
 				CrashWebhookUrl = (ReadString(jsonObject, "CrashWebhookUrl", "crashWebhookUrl") ?? ""),
 				WindowW = ReadInt(jsonObject, "WindowW", "windowW").GetValueOrDefault(1180),
 				WindowH = ReadInt(jsonObject, "WindowH", "windowH").GetValueOrDefault(760),
-				LastNewsPackVersion = ReadString(jsonObject, "LastNewsPackVersion", "lastNewsPackVersion")
+				LastNewsPackVersion = ReadString(jsonObject, "LastNewsPackVersion", "lastNewsPackVersion"),
+				ServerUpAlerts = ReadBool(jsonObject, "ServerUpAlerts", "serverUpAlerts").GetValueOrDefault(true)
 			};
 			launcherSettings.PlayerName = launcherSettings.PlayerName.Trim();
 			JsonObject jsonObject2 = new JsonObject();
@@ -172,6 +177,7 @@ public sealed class LauncherSettings
 		jsonObject["CrashWebhookUrl"] = CrashWebhookUrl;
 		jsonObject["WindowW"] = WindowW;
 		jsonObject["WindowH"] = WindowH;
+		jsonObject["ServerUpAlerts"] = ServerUpAlerts;
 		if (!string.IsNullOrWhiteSpace(LastNewsPackVersion))
 		{
 			jsonObject["LastNewsPackVersion"] = LastNewsPackVersion;

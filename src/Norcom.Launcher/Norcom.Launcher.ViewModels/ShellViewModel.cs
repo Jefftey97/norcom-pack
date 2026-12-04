@@ -1283,6 +1283,7 @@ public class ShellViewModel : ObservableObject
 		CloseToTray = _settings.CloseToTray;
 		ReduceMotion = _settings.ReduceMotion;
 		PauseWhilePlaying = _settings.AnimationsPausedWhilePlaying;
+		_serverUpAlerts = _settings.ServerUpAlerts;
 		DiscordInvite = _settings.DiscordInviteUrl;
 		FileAuthStore store = AuthStores.Create(NorcomPaths.AuthDir);
 		_signIn = new NorcomSignIn(new MsalMicrosoftAccount(store), new MinecraftServicesAuth(_authHttp), store, NorcomPaths.AuthDir);
@@ -1367,6 +1368,7 @@ public class ShellViewModel : ObservableObject
 		}
 		// Queued reports remain local until the user explicitly sends diagnostics.
 		await Task.WhenAll(RefreshServerAsync(), LoadNewsAsync(), LoadDiscordAsync()).ConfigureAwait(continueOnCapturedContext: true);
+		StartStatusTimer();
 		await SyncPackOnStartupAsync().ConfigureAwait(continueOnCapturedContext: true);
 	}
 
@@ -1519,6 +1521,7 @@ public class ShellViewModel : ObservableObject
 		}
 		RefreshGamePicker();
 		OnPropertyChanged(nameof(SelectedGameId));
+		OnPropertyChanged(nameof(PlayServerHint));
 		OnPropertyChanged(nameof(IsZomboid));
 		OnPropertyChanged(nameof(PasswordEnabled));
 		OnPropertyChanged(nameof(ActiveTexturePack));
@@ -2030,18 +2033,85 @@ public class ShellViewModel : ObservableObject
         {
             var status=await ZomboidStatusClient.ReadAsync(_metadataHttp,CancellationToken.None);
             ZomboidOnline=status.Online;
-            ZomboidHeadline=status.Online?"Online":"Offline";
+            ZomboidHeadline=status.Online?"Online":HomeStatusClient.NotReachable;
             ZomboidPlayersText=status.Online?status.Players+" of "+status.MaxPlayers+" online":"-";
             ZomboidDetail=status.Online?"Server is up. Press Play to join.":status.Detail+" It may be off right now; ask in Discord.";
             ZomboidCheckedAt="Last check "+DateTime.Now.ToString("HH:mm:ss");
+            ZomboidNamesText=status.Online?PlayerNames.Format(status.Names,status.Players):"";
+            ReportCameOnline("Project Zomboid",status.Online,_zomboidWatch,ZomboidNamesText);
         }
-        catch(Exception ex){ZomboidOnline=false;ZomboidHeadline="Status unknown";ZomboidPlayersText="-";ZomboidDetail="The Zomboid server could not be checked. Try Refresh.";LauncherLog.Write("zomboid status "+ex.GetType().Name);}
+        catch(Exception ex){ZomboidOnline=false;ZomboidHeadline="Status unknown";ZomboidPlayersText="-";ZomboidNamesText="";ZomboidDetail="The Zomboid server could not be checked. Try Refresh.";LauncherLog.Write("zomboid status "+ex.GetType().Name);}
         finally
         {
             Interlocked.Exchange(ref _zomboidRefreshing,0);
             OnPropertyChanged(nameof(ZomboidOnline));OnPropertyChanged(nameof(ZomboidHeadline));OnPropertyChanged(nameof(ZomboidPlayersText));
             OnPropertyChanged(nameof(ZomboidDetail));OnPropertyChanged(nameof(ZomboidCheckedAt));
+            ZomboidChecked=true;OnPropertyChanged(nameof(ZomboidTileStatus));OnPropertyChanged(nameof(ZomboidNamesText));OnPropertyChanged(nameof(PlayServerHint));
         }
+    }
+
+    // Game switcher badges: friends see which server is up without switching tabs.
+    private bool MinecraftChecked {get;set;}
+    private bool ZomboidChecked {get;set;}
+    public string MinecraftTileStatus => TileStatus(MinecraftChecked,IsOnline,PlayersText);
+    public string ZomboidTileStatus => TileStatus(ZomboidChecked,ZomboidOnline,ZomboidPlayersText);
+    private static string TileStatus(bool checkedOnce,bool online,string players)
+    {
+        if(!checkedOnce)return "Checking server…";
+        if(!online)return "Server not reachable";
+        var count=(players??"").Split(' ')[0];
+        return int.TryParse(count,out var n)?"Server online · "+n+(n==1?" player":" players"):"Server online";
+    }
+
+    // Who's on, per game. Names come cleaned from the status clients.
+    public string MinecraftNamesText {get;private set;}="";
+    public string ZomboidNamesText {get;private set;}="";
+
+    // Shown under Play when the chosen game's server isn't answering. Play is never blocked by it.
+    public string PlayServerHint
+    {
+        get
+        {
+            var zomboid=string.Equals(SelectedGameId,ChosenGame.Zomboid,StringComparison.Ordinal);
+            var checkedOnce=zomboid?ZomboidChecked:MinecraftChecked;
+            var online=zomboid?ZomboidOnline:IsOnline;
+            if(!checkedOnce || online)return "";
+            return (zomboid?"The Project Zomboid":"The Minecraft")+" server isn't answering right now. It may be off; you can still press Play.";
+        }
+    }
+
+    // "Server's up!" alerts: one watch per game so the games never affect each other.
+    private readonly ServerUpWatch _minecraftWatch=new ServerUpWatch();
+    private readonly ServerUpWatch _zomboidWatch=new ServerUpWatch();
+    /// <summary>Raised on the UI thread when a server comes online: (game name, details line).</summary>
+    public event Action<string,string> ServerCameOnline;
+    private bool _serverUpAlerts=true;
+    public bool ServerUpAlerts
+    {
+        get=>_serverUpAlerts;
+        set{if(_serverUpAlerts==value)return;_serverUpAlerts=value;OnPropertyChanged(nameof(ServerUpAlerts));SaveToggles();}
+    }
+    private void ReportCameOnline(string game,bool online,ServerUpWatch watch,string names)
+    {
+        if(!watch.Observe(online) || !ServerUpAlerts || GameRunning)return;
+        var detail=string.IsNullOrEmpty(names)?"Open NORCOM and press Play to join.":"On now: "+names+". Press Play to join.";
+        try{ServerCameOnline?.Invoke(game,detail);}catch(Exception ex){LauncherLog.Write("server alert "+ex.GetType().Name);}
+    }
+
+    // Re-check both servers every 30 seconds while the launcher is open (also while minimized, so the
+    // "server's up" alert can fire). Paused while a game is running or the launcher is busy.
+    public static readonly TimeSpan StatusInterval=TimeSpan.FromSeconds(30);
+    private DispatcherTimer _statusTimer;
+    private void StartStatusTimer()
+    {
+        if(_statusTimer!=null || QaGates.OfflineCheckRequested())return;
+        _statusTimer=new DispatcherTimer(DispatcherPriority.Background){Interval=StatusInterval};
+        _statusTimer.Tick+=async (_,_)=>
+        {
+            if(GameRunning || IsBusy)return;
+            try{await RefreshServerAsync();}catch(Exception ex){LauncherLog.Write("status timer "+ex.GetType().Name);}
+        };
+        _statusTimer.Start();
     }
 
     private async Task RefreshServerAsync()
@@ -2054,9 +2124,12 @@ public class ShellViewModel : ObservableObject
             IsOnline=result.ShowOnline;ServerHeadline=result.Headline;PlayersText=result.PlayersText;
             Motd=result.Detail;LatencyText=result.Source;
             ServerCheckedAt="Last check "+DateTime.Now.ToString("HH:mm:ss");OnPropertyChanged(nameof(ServerCheckedAt));
+            var count=int.TryParse((result.PlayersText??"").Split(' ')[0],out var n)?n:0;
+            MinecraftNamesText=result.ShowOnline?PlayerNames.Format(result.Names,count):"";
+            ReportCameOnline("Minecraft",result.ShowOnline,_minecraftWatch,MinecraftNamesText);
         }
-        catch(Exception ex){IsOnline=false;ServerHeadline="Status unknown";Motd="The server could not be reached. Try Refresh status.";LauncherLog.Write("status "+ex.GetType().Name);}
-        finally{Interlocked.Exchange(ref _statusRefreshing,0);}
+        catch(Exception ex){IsOnline=false;ServerHeadline="Status unknown";MinecraftNamesText="";Motd="The server could not be reached. Try Refresh status.";LauncherLog.Write("status "+ex.GetType().Name);}
+        finally{Interlocked.Exchange(ref _statusRefreshing,0);MinecraftChecked=true;OnPropertyChanged(nameof(MinecraftTileStatus));OnPropertyChanged(nameof(MinecraftNamesText));OnPropertyChanged(nameof(PlayServerHint));}
     }
 
 	private async Task LoadNewsAsync()
@@ -2313,6 +2386,7 @@ public class ShellViewModel : ObservableObject
 		_settings.CloseToTray = CloseToTray;
 		_settings.ReduceMotion = ReduceMotion;
 		_settings.AnimationsPausedWhilePlaying = PauseWhilePlaying;
+		_settings.ServerUpAlerts = ServerUpAlerts;
 		_settings.Save(NorcomPaths.SettingsPath);
 	}
 

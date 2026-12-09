@@ -7,9 +7,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>Install-NORCOM</AssemblyName>
     <RootNamespace>Norcom.Installer</RootNamespace>
-    <Version>3.0.22</Version>
-    <FileVersion>3.0.22.0</FileVersion>
-    <InformationalVersion>3.0.22</InformationalVersion>
+    <Version>3.0.23</Version>
+    <FileVersion>3.0.23.0</FileVersion>
+    <InformationalVersion>3.0.23</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <SelfContained>true</SelfContained>

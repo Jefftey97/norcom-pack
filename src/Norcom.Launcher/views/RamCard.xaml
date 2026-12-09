@@ -3,6 +3,7 @@
   <TextBlock Text="MEMORY" Style="{StaticResource Eyebrow}"/>
   <TextBlock Text="Room for this game." Style="{StaticResource SectionTitle}"/>
   <TextBlock Text="{Binding MemoryLabel}" FontSize="22"/>
+  <TextBlock Text="{Binding RamHeadroom}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
   <Grid Height="14" Margin="0,14,0,0">
    <Grid>
     <Grid.ColumnDefinitions>
@@ -23,6 +24,7 @@
   </Grid>
   <Slider x:Name="MemoryControl" Minimum="{Binding RamFloorMb}" Maximum="{Binding RamSafeMaxMb}" TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding MemoryMb,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Memory for this game in megabytes"/>
   <TextBlock Text="{Binding RamScaleCaption}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+  <TextBlock Text="{Binding RamFileNote}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
   <TextBlock Text="{Binding RamWarning}" Foreground="{StaticResource PinkBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
  </StackPanel></Border>
 </UserControl>

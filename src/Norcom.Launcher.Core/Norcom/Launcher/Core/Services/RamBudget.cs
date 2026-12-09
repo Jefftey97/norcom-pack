@@ -34,6 +34,30 @@ public sealed class RamBudget
 
 	public string Caption { get; init; } = "";
 
+	/// <summary>One plain line for the card: the most this PC can give the game.</summary>
+	public string Headroom => !Known ? "You can give this game up to " + FormatMb(SafeMaxMb) + "." : SafeMaxMb <= 0 ? "This PC does not have memory to spare for this game." : "You can give this game up to " + FormatMb(SafeMaxMb) + " of your " + FormatMb(TotalMb) + ".";
+
+	/// <summary>What the game's own settings file says right now (Project Zomboid). Empty for games that have none.</summary>
+	public string FileNote { get; init; } = "";
+
+	public RamBudget WithFileNote(string note)
+	{
+		return new RamBudget
+		{
+			Known = Known,
+			TotalMb = TotalMb,
+			AvailableMb = AvailableMb,
+			ReserveMb = ReserveMb,
+			SafeMaxMb = SafeMaxMb,
+			FloorMb = FloorMb,
+			RecommendedMb = RecommendedMb,
+			ChosenMb = ChosenMb,
+			Warning = Warning,
+			Caption = Caption,
+			FileNote = note ?? ""
+		};
+	}
+
 	public static RamBudget Create(long totalBytes, long availableBytes, int requestedMb)
 	{
 		if (totalBytes <= 0)

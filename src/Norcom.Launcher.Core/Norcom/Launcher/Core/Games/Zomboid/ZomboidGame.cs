@@ -103,14 +103,28 @@ public sealed class ZomboidGame : IGame
 
 	public RamBudget DisplayBudget(long totalBytes, long freeBytes)
 	{
-		string json = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Zomboid", ZomboidMemory.FileName);
-		return DisplayBudget(totalBytes, freeBytes, json);
+		return DisplayBudget(totalBytes, freeBytes, GameInstallDir());
 	}
 
-	public RamBudget DisplayBudget(long totalBytes, long freeBytes, string jsonPath)
+	public RamBudget DisplayBudget(long totalBytes, long freeBytes, string installDir)
 	{
-		_ = jsonPath;
-		return ZomboidRam.Budget(State(), totalBytes, freeBytes);
+		int inFile = ZomboidMemory.ReadGameMb(installDir);
+		RamBudget budget = ZomboidRam.Budget(State(), totalBytes, freeBytes, inFile);
+		return budget.WithFileNote(FileNote(installDir, inFile, budget.ChosenMb));
+	}
+
+	public static string FileNote(string installDir, int inFileMb, int chosenMb)
+	{
+		if (string.IsNullOrWhiteSpace(installDir))
+		{
+			return "Project Zomboid was not found in Steam yet. Memory is saved to the game when you press Play.";
+		}
+		if (inFileMb == chosenMb)
+		{
+			return "\u2713 Project Zomboid is set to " + RamBudget.FormatMb(chosenMb) + " in the game's settings file.";
+		}
+		string now = inFileMb > 0 ? RamBudget.FormatMb(inFileMb) : "the game's default";
+		return "The game's settings file says " + now + ". Play sets it to " + RamBudget.FormatMb(chosenMb) + ".";
 	}
 
 	public void CommitRam(int megabytes, long totalBytes, long freeBytes)
@@ -120,7 +134,29 @@ public sealed class ZomboidGame : IGame
 		state.RamMb = budget.ChosenMb;
 		state.RamSpecified = true;
 		state.RamPending = true;
+		// Write it to the game's file right away (no Windows prompt here). Play writes it again and can ask Windows if needed.
+		ZomboidMemoryResult result = ZomboidMemory.ApplyToGame(GameInstallDir(), budget.ChosenMb, NorcomPaths.NorcomHome);
+		if (result.Verified)
+		{
+			state.RamPending = false;
+		}
 		state.Save(NorcomPaths.NorcomHome);
+	}
+
+	private string _installDir = "";
+
+	private DateTime _installCheckedUtc = DateTime.MinValue;
+
+	private string GameInstallDir()
+	{
+		// Steam lookup reads the registry and library files; the slider calls this on every tick, so keep it for a short while.
+		if (DateTime.UtcNow - _installCheckedUtc > TimeSpan.FromSeconds(30))
+		{
+			SteamGameLocation install = SteamLibrary.FindZomboid(SteamSources.Detect());
+			_installDir = install.Found ? install.GamePath : "";
+			_installCheckedUtc = DateTime.UtcNow;
+		}
+		return _installDir;
 	}
 
 	public string TexturePackName()
@@ -224,12 +260,13 @@ public sealed class ZomboidGame : IGame
 			context.ProgressLabel = "Syncing Project Zomboid";
 			ZomboidState state = State();
 			(long hostTotal, long hostFree) = HostMemory.Read();
-			int ram = ZomboidRam.HeapForPlay(state, hostTotal, hostFree);
+			_installCheckedUtc = DateTime.MinValue;
+			int ram = ZomboidRam.HeapForPlay(state, hostTotal, hostFree, ZomboidMemory.ReadGameMb(GameInstallDir()));
 			LauncherLog.Write("zomboid heap " + ram.ToString(System.Globalization.CultureInfo.InvariantCulture) + " MB" + (state.RamSpecified ? " (slider)" : " (default)"));
 			ZomboidLaunchPlan plan;
 			using (CancellationTokenSource prepare = new CancellationTokenSource(TimeSpan.FromSeconds(60)))
 			{
-				plan = await ZomboidLaunch.PrepareAsync(SteamSources.Detect(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), NorcomPaths.NorcomHome, NorcomPaths.GameLockPath, chosen, context.Http, prepare.Token, Password(), ram, state.RamPending).ConfigureAwait(false);
+				plan = await ZomboidLaunch.PrepareAsync(SteamSources.Detect(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), NorcomPaths.NorcomHome, NorcomPaths.GameLockPath, chosen, context.Http, prepare.Token, Password(), ram, saveMemory: true).ConfigureAwait(false);
 			}
 			if (plan.Applied && state.RamPending)
 			{

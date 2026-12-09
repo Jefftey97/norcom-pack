@@ -48,12 +48,15 @@ public class RamPendingTests
 		Assert.False(missing.Applied);
 		Assert.True(kept.ZomboidRamPending);
 		Assert.False(File.Exists(Path.Combine(user, "Zomboid", ZomboidMemory.FileName)));
-		ZomboidLaunchPlan applied = ZomboidLaunch.Prepare(FoundSteam(root), user, root, "", "{}", "", kept.ZomboidRamMb);
+		SteamSources found = FoundSteam(root);
+		File.WriteAllText(Path.Combine(root, "steam", "steamapps", "common", "ProjectZomboid", ZomboidMemory.FileName), "{\"vmArgs\":[\"-Xmx3072m\"]}");
+		ZomboidLaunchPlan applied = ZomboidLaunch.Prepare(found, user, root, "", "{}", "", kept.ZomboidRamMb);
 		RememberZomboid(kept, settingsPath, applied.Applied);
 		LauncherSettings done = LauncherSettings.Load(settingsPath);
 		Assert.True(applied.Applied);
 		Assert.False(done.ZomboidRamPending);
-		Assert.Contains("\"-Xmx8192m\"", File.ReadAllText(Path.Combine(user, "Zomboid", ZomboidMemory.FileName)), StringComparison.Ordinal);
+		Assert.Contains("\"-Xmx8192m\"", File.ReadAllText(Path.Combine(root, "steam", "steamapps", "common", "ProjectZomboid", ZomboidMemory.FileName)), StringComparison.Ordinal);
+		Assert.False(File.Exists(Path.Combine(user, "Zomboid", ZomboidMemory.FileName)));
 	}
 
 	private static void Remember(LauncherSettings settings, string path, bool applied)

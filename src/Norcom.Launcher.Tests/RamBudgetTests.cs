@@ -81,25 +81,29 @@ public class RamBudgetTests
 	}
 
 	[Fact]
-	public void ZomboidHeapOverrideBacksUpAndLeavesTheInstallAlone()
+	public void ZomboidHeapIsWrittenToTheGameFolderFileTheGameReads()
 	{
-		string user = Path.Combine(Path.GetTempPath(), "norcom-ram-" + Guid.NewGuid().ToString("n"));
+		string home = Path.Combine(Path.GetTempPath(), "norcom-ram-home-" + Guid.NewGuid().ToString("n"));
 		string install = Path.Combine(Path.GetTempPath(), "norcom-ram-install-" + Guid.NewGuid().ToString("n"));
 		Directory.CreateDirectory(install);
-		string original = "{\"mainClass\":\"zombie/gameStates/MainScreenState\",\"vmArgs\":[\"-Djava.awt.headless=true\",\"-Xmx3072m\"],\"windows\":{\"vmArgs\":[\"-Xmx3072m\"]}}";
+		string original = "{\"mainClass\":\"zombie/gameStates/MainScreenState\",\"vmArgs\":[\"-Djava.awt.headless=true\",\"-Xmx3072m\",\"-javaagent:C:/Tools/agent.jar\"],\"windows\":{\"6.1\":{\"vmArgs\":[\"-XX:+UseG1GC\"]}}}";
 		string installFile = Path.Combine(install, ZomboidMemory.FileName);
 		File.WriteAllText(installFile, original);
-		string userRoot = Path.Combine(user, "Zomboid");
-		string written = ZomboidMemory.Apply(userRoot, install, 8192);
-		Assert.Equal(original, File.ReadAllText(installFile));
-		Assert.Equal(original, File.ReadAllText(Path.Combine(userRoot, ZomboidMemory.BackupName)));
-		string userJson = File.ReadAllText(written);
-		Assert.Contains("\"-Xmx8192m\"", userJson, StringComparison.Ordinal);
-		Assert.Contains("\"-Xms8192m\"", userJson, StringComparison.Ordinal);
-		Assert.Contains("-Djava.awt.headless=true", userJson, StringComparison.Ordinal);
-		ZomboidMemory.Apply(userRoot, install, 4096);
-		Assert.Equal(original, File.ReadAllText(Path.Combine(userRoot, ZomboidMemory.BackupName)));
-		string updated = File.ReadAllText(written);
+		ZomboidMemoryResult first = ZomboidMemory.ApplyToGame(install, 8192, home);
+		Assert.Equal(ZomboidMemoryStatus.Written, first.Status);
+		Assert.True(first.Verified);
+		Assert.Equal(original, File.ReadAllText(Path.Combine(home, ZomboidMemory.BackupName)));
+		string json = File.ReadAllText(installFile);
+		Assert.Contains("\"-Xmx8192m\"", json, StringComparison.Ordinal);
+		Assert.DoesNotContain("-Xms", json, StringComparison.Ordinal);
+		Assert.Contains("-Djava.awt.headless=true", json, StringComparison.Ordinal);
+		Assert.Contains("-javaagent:C:/Tools/agent.jar", json, StringComparison.Ordinal);
+		Assert.Contains("\"-XX:+UseG1GC\"", json, StringComparison.Ordinal);
+		Assert.Equal(8192, ZomboidMemory.ReadGameMb(install));
+		Assert.Equal(ZomboidMemoryStatus.AlreadySet, ZomboidMemory.ApplyToGame(install, 8192, home).Status);
+		Assert.Equal(ZomboidMemoryStatus.Written, ZomboidMemory.ApplyToGame(install, 4096, home).Status);
+		Assert.Equal(original, File.ReadAllText(Path.Combine(home, ZomboidMemory.BackupName)));
+		string updated = File.ReadAllText(installFile);
 		Assert.Contains("\"-Xmx4096m\"", updated, StringComparison.Ordinal);
 		Assert.DoesNotContain("8192", updated, StringComparison.Ordinal);
 		Assert.Contains("-Xmx4096m", ZomboidMemory.WithHeap("steam://rungameid/108600//+connect%20play.example.com:16261", 4096), StringComparison.Ordinal);

@@ -306,6 +306,8 @@ public class ShellViewModel : ObservableObject
 	public int RamTotalMb => ShownBudget().TotalMb;
 	public string RamScaleCaption => ShownBudget().Caption;
 	public string RamWarning => ShownBudget().Warning;
+	public string RamHeadroom => ShownBudget().Headroom;
+	public string RamFileNote => ShownBudget().FileNote;
 	public string SpecGpu => string.IsNullOrWhiteSpace(_specs.GpuName) ? "GPU: not detected on this PC" : "GPU: " + _specs.GpuName.Trim();
 	public string SpecVram => _specs.VramBytes > 0 ? "Video memory: " + RamBudget.FormatBytes(_specs.VramBytes) : "Video memory: not detected on this PC";
 	public string SpecRam => _specs.RamBytes > 0 ? "Memory: " + RamBudget.FormatBytes(_specs.RamBytes) + (_specs.FreeRamBytes > 0 ? " (" + RamBudget.FormatBytes(_specs.FreeRamBytes) + " free)" : "") : "Memory: not detected on this PC";
@@ -1556,6 +1558,8 @@ public class ShellViewModel : ObservableObject
 		OnPropertyChanged(nameof(RamTotalMb));
 		OnPropertyChanged(nameof(RamScaleCaption));
 		OnPropertyChanged(nameof(RamWarning));
+		OnPropertyChanged(nameof(RamHeadroom));
+		OnPropertyChanged(nameof(RamFileNote));
 	}
 
 	private void RefreshGamePicker()

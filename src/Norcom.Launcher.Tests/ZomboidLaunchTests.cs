@@ -179,14 +179,24 @@ public class ZomboidLaunchTests
 	}
 
 	[Fact]
-	public void PreparePassesHeapOnTheSteamUrlAndWritesTheUserOverride()
+	public void PreparePassesHeapOnTheSteamUrlAndWritesTheGameFolderFile()
 	{
 		string user = NewDir();
-		ZomboidLaunchPlan plan = ZomboidLaunch.Prepare(FoundSteam(), user, NewDir(), "", "{\"connect\":{\"host\":\"play.example.com\",\"port\":16261}}", "", 4096);
+		string steam = NewDir();
+		string game = Path.Combine(steam, "steamapps", "common", "ProjectZomboid");
+		Directory.CreateDirectory(game);
+		File.WriteAllText(Path.Combine(game, ZomboidMemory.FileName), "{\"vmArgs\":[\"-Xmx3072m\",\"-Dzomboid.steam=1\"]}");
+		var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+		{
+			[Path.Combine(steam, "steamapps", "libraryfolders.vdf")] = "\"path\" \"" + steam.Replace("\\", "\\\\") + "\"\n"
+		};
+		ZomboidLaunchPlan plan = ZomboidLaunch.Prepare(Sources(new[] { steam }, files, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { game }), user, NewDir(), "", "{\"connect\":{\"host\":\"play.example.com\",\"port\":16261}}", "", 4096);
 		Assert.True(plan.CanStart);
+		Assert.True(plan.Applied);
 		Assert.Contains("+connect%20play.example.com:16261", plan.Url, StringComparison.Ordinal);
 		Assert.Contains("-Xmx4096m", plan.Url, StringComparison.Ordinal);
-		Assert.Contains("-Xmx4096m", File.ReadAllText(Path.Combine(user, "Zomboid", ZomboidMemory.FileName)), StringComparison.Ordinal);
+		Assert.Contains("-Xmx4096m", File.ReadAllText(Path.Combine(game, ZomboidMemory.FileName)), StringComparison.Ordinal);
+		Assert.False(File.Exists(Path.Combine(user, "Zomboid", ZomboidMemory.FileName)));
 		Assert.DoesNotContain("password", plan.Url, StringComparison.OrdinalIgnoreCase);
 	}
 

@@ -70,22 +70,17 @@ public static class ZomboidLaunch
 		}
 		string memoryNote = "";
 		bool applied = false;
-		if (ramMb >= 512 && !saveMemory)
-		{
-			memoryNote = "Memory for Project Zomboid is " + ramMb.ToString(System.Globalization.CultureInfo.InvariantCulture) + " MB.";
-		}
 		if (ramMb >= 512 && saveMemory)
 		{
-			try
-			{
-				ZomboidMemory.Apply(zomboidRoot, install.GamePath, ramMb);
-				applied = true;
-				memoryNote = "Memory for Project Zomboid is " + ramMb.ToString(System.Globalization.CultureInfo.InvariantCulture) + " MB, saved in your Zomboid folder.";
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-			{
-				memoryNote = "Project Zomboid memory was not saved (" + ex.GetType().Name + ").";
-			}
+			// The game reads memory only from ProjectZomboid64.json in its Steam folder. Steam updates and file
+			// checks reset that file, so this runs on every Play and reads the file back to confirm.
+			ZomboidMemoryResult memory = ZomboidMemory.ApplyToGame(install.GamePath, ramMb, launcherHome, allowElevation: true);
+			applied = memory.Verified;
+			memoryNote = memory.Message;
+		}
+		else if (ramMb >= 512)
+		{
+			memoryNote = "Memory for Project Zomboid is " + RamBudget.FormatMb(ramMb) + ".";
 		}
 		string texCacheNote = "";
 		try

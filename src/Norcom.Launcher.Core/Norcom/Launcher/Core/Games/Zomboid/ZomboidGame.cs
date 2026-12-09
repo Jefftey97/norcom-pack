@@ -12,7 +12,7 @@ using Norcom.Launcher.Core.Text;
 
 namespace Norcom.Launcher.Core.Games.Zomboid;
 
-public sealed class ZomboidGame : IGame
+public sealed class ZomboidGame : IGame, IRepairableGame
 {
 	private ZomboidState _state;
 
@@ -141,6 +141,30 @@ public sealed class ZomboidGame : IGame
 			state.RamPending = false;
 		}
 		state.Save(NorcomPaths.NorcomHome);
+	}
+
+	/// <summary>Repair button: re-applies memory, clears out-of-date Workshop mods (when Steam is closed) and starts Steam's file check.</summary>
+	public string Repair(long hostTotal, long hostFree)
+	{
+		_installCheckedUtc = DateTime.MinValue;
+		SteamGameLocation install = SteamLibrary.FindZomboid(SteamSources.Detect());
+		ZomboidFeedDoc feed = new ZomboidFeedDoc();
+		try
+		{
+			string cachePath = ZomboidFeed.CachePath(NorcomPaths.NorcomHome);
+			if (File.Exists(cachePath))
+			{
+				feed = ZomboidFeed.Parse(File.ReadAllText(cachePath));
+			}
+		}
+		catch (Exception ex) when (ex is IOException or JsonException)
+		{
+			LauncherLog.Write("zomboid repair feed " + ex.GetType().Name);
+		}
+		int ram = ZomboidRam.HeapForPlay(State(), hostTotal, hostFree, install.Found ? ZomboidMemory.ReadGameMb(install.GamePath) : 0);
+		ZomboidRepairResult result = ZomboidRepair.Run(install, feed.Workshop, ram, NorcomPaths.NorcomHome, SteamStart.Open);
+		LauncherLog.Write("zomboid repair reset=" + result.WorkshopItemsReset + " verify=" + result.VerifyStarted + " memory=" + (result.Memory?.Status.ToString() ?? "none"));
+		return result.Message;
 	}
 
 	private string _installDir = "";

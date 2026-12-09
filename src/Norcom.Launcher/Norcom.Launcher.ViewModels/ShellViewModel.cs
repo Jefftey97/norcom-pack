@@ -1592,6 +1592,36 @@ public class ShellViewModel : ObservableObject
 		Process.Start(new ProcessStartInfo(Active.AccountUrl) { UseShellExecute = true });
 	}
 
+	private bool _repairingZomboid;
+
+	[RelayCommand]
+	private async Task RepairZomboid()
+	{
+		if (_repairingZomboid || IsBusy || Active is not IRepairableGame zomboid)
+		{
+			return;
+		}
+		_repairingZomboid = true;
+		StatusLine = "Repairing Project Zomboid...";
+		try
+		{
+			long total = _specs.RamBytes;
+			long free = _specs.FreeRamBytes;
+			string message = await Task.Run(() => zomboid.Repair(total, free));
+			StatusLine = message;
+		}
+		catch (Exception ex)
+		{
+			LauncherLog.Write("zomboid repair " + ex.GetType().Name);
+			StatusLine = "Repair didn't finish (" + ex.GetType().Name + "). In Steam: right-click Project Zomboid > Properties > Installed Files > Verify integrity.";
+		}
+		finally
+		{
+			_repairingZomboid = false;
+			NotifyRam();
+		}
+	}
+
 	public void RefreshLaunchedGame()
 	{
 		if (StartupHeal.ReleaseForeignClientLock(NorcomPaths.GameLockPath))

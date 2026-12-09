@@ -67,6 +67,12 @@ public interface IGame
 	IGameBoard Board { get; }
 }
 
+/// <summary>A game with a Repair button on its page. Returns the sentence shown in the status line.</summary>
+public interface IRepairableGame
+{
+	string Repair(long hostTotal, long hostFree);
+}
+
 public interface IGameBoard
 {
 	string Id { get; }

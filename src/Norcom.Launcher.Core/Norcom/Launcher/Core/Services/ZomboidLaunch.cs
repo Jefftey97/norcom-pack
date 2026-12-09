@@ -5,6 +5,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Norcom.Launcher.Core.Text;
 
 namespace Norcom.Launcher.Core.Services;
 
@@ -23,6 +24,8 @@ public sealed class ZomboidLaunchPlan
 	public bool IncludesPassword { get; init; }
 
 	public bool Applied { get; init; }
+
+	public ZomboidHealthReport Health { get; init; } = new ZomboidHealthReport();
 }
 
 public static class ZomboidLaunch
@@ -112,6 +115,26 @@ public static class ZomboidLaunch
 		string url = ZomboidMemory.WithHeap(ZomboidFeed.SteamUrl(feed, localPassword, out string passwordNote), ramMb);
 		string workshop = ZomboidFeed.WorkshopNotice(launcherHome, install.LibraryPath, feed.Workshop);
 		string message = "Opening Project Zomboid in Steam. Workshop items are subscribed in Steam.";
+		string lastRun = ZomboidLogDoctor.AdviceOnce(userProfile, launcherHome);
+		if (lastRun.Length > 0)
+		{
+			message += " " + lastRun;
+		}
+		ZomboidHealthReport health = ZomboidHealth.Check(install.LibraryPath, feed.Workshop, sources.ReadText, sources.DirectoryExists);
+		IReadOnlyList<string> healthNotes = health.Notes;
+		for (int i = 0; i < healthNotes.Count; i++)
+		{
+			// The one-time subscribe list below already names missing mods.
+			if (workshop.Length > 0 && healthNotes[i].Contains("not downloaded yet", StringComparison.Ordinal))
+			{
+				continue;
+			}
+			message += " " + healthNotes[i];
+		}
+		if (!health.Healthy)
+		{
+			LauncherLog.Write("zomboid health update=" + health.UpdatePending + " damaged=" + health.FilesDamaged + " stale=" + health.StaleItems.Count + " missing=" + health.MissingItems.Count);
+		}
 		if (workshop.Length > 0)
 		{
 			message += " " + workshop;
@@ -144,7 +167,8 @@ public static class ZomboidLaunch
 			GraphicsNote = note,
 			GamePath = install.GamePath,
 			IncludesPassword = url.Contains("+password", StringComparison.Ordinal),
-			Applied = applied
+			Applied = applied,
+			Health = health
 		};
 	}
 
